@@ -1,0 +1,43 @@
+x-app: &app
+  build: .
+  image: anomaly-pipeline
+  environment:
+    DATABASE_URL: postgresql://metrics:${POSTGRES_PASSWORD:-metrics}@db:5432/metrics
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: metrics
+      POSTGRES_DB: metrics
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-metrics}
+    volumes: [db_data:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metrics"]
+      interval: 3s
+      retries: 20
+
+  pipeline:
+    <<: *app
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *app
+    command: uvicorn anomaly_pipeline.api:app --host 0.0.0.0
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      pipeline: { condition: service_completed_successfully }
+
+  dashboard:
+    <<: *app
+    command: >-
+      streamlit run src/anomaly_pipeline/dashboard.py
+      --server.address=0.0.0.0 --server.headless=true --browser.gatherUsageStats=false
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on:
+      pipeline: { condition: service_completed_successfully }
+
+volumes:
+  db_data:

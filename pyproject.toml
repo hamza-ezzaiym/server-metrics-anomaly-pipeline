@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anomaly-pipeline"
+version = "1.0.0"
+description = "ETL et détection d'anomalies sur des métriques de serveurs AWS"
+requires-python = ">=3.11"
+dependencies = [
+  "pandas>=2.2",
+  "scikit-learn>=1.4",
+  "psycopg[binary]>=3.1",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "streamlit>=1.35",
+  "plotly>=5.20",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.5"]
+
+[project.scripts]
+anomaly-pipeline = "anomaly_pipeline.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
